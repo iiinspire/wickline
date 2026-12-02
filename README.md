@@ -2,7 +2,7 @@
 
 Wickline watches HSK spot markets and trades WHSK against test USDT on HSKSwap through a capped strategy vault. The trading desk lets visitors inspect the latest decision, replay earlier candles one at a time, and open the actual testnet transaction receipts.
 
-[Live trading desk](https://wickline-hsk.common20260526.chatgpt.site) · [Demo video (MP4, 1 min 22 s)](docs/Wickline-demo.mp4) · [Testnet buy receipt](https://testnet-explorer.hskchain.net/tx/0x7ab6cb235d20fb6ae2db8f5f9623a1f879245d8e00d4d8d3c9bb168081c1d21c) · [Testnet sell receipt](https://testnet-explorer.hskchain.net/tx/0xe84fda43878178a43bca9b2d0dff1b67387c8290a58eddb71fdc1dca24ad1e0a)
+[Live trading desk](https://wickline-gray.vercel.app) · [Watch the demo (1 min 22 s)](https://wickline-gray.vercel.app/demo.mp4) · [Testnet buy receipt](https://testnet-explorer.hskchain.net/tx/0x7ab6cb235d20fb6ae2db8f5f9623a1f879245d8e00d4d8d3c9bb168081c1d21c) · [Testnet sell receipt](https://testnet-explorer.hskchain.net/tx/0xe84fda43878178a43bca9b2d0dff1b67387c8290a58eddb71fdc1dca24ad1e0a)
 
 ## Trading logic
 
