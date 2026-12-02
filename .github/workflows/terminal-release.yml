@@ -1,7 +1,10 @@
 name: Publish terminal release
 on:
+  workflow_dispatch:
   push:
     tags: ['v2.*']
+    branches: [main]
+    paths: ['.github/workflows/terminal-release.yml']
 permissions:
   contents: write
 jobs:
@@ -9,6 +12,16 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve immutable source tag
+        shell: bash
+        run: |
+          set -eu
+          tag="v$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then test "$tag" = "$GITHUB_REF_NAME"; fi
+          git checkout --detach "refs/tags/$tag"
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -18,7 +31,7 @@ jobs:
         run: |
           set -eu
           version=$(node -p "require('./package.json').version")
-          test "v$version" = "$GITHUB_REF_NAME"
+          test "v$version" = "$RELEASE_TAG"
           pkg=$(npm pack --silent)
           dir=$(mktemp -d)
           npm install --prefix "$dir" "$PWD/$pkg" --no-audit --no-fund
@@ -29,8 +42,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Wickline Terminal $GITHUB_REF_NAME" --notes "A conversational HSK spot trading terminal for Node.js 24+. Download the installable tarball, terminal recording and SHA-256 checksums below."
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "Wickline Terminal $RELEASE_TAG" --notes "A conversational HSK spot trading terminal for Node.js 24+. Download the installable tarball, terminal recording and SHA-256 checksums below."
           fi
-          gh release upload "$GITHUB_REF_NAME" ./*.tgz docs/Wickline-terminal.mp4 SHA256SUMS --clobber
-          gh release edit "$GITHUB_REF_NAME" --draft=false
+          gh release upload "$RELEASE_TAG" ./*.tgz docs/Wickline-terminal.mp4 SHA256SUMS --clobber
+          gh release edit "$RELEASE_TAG" --draft=false

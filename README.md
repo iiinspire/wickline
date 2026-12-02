@@ -2,7 +2,7 @@
 
 Wickline is a command-line trading terminal for HSK. Tell it “reduce entries in sideways markets, but keep my order size fixed.” It can compare a pullback strategy with a range breakout, show the individual trades that change, and apply an eligible configuration to the next entry in your testnet vault.
 
-[Terminal video](https://github.com/iiinspire/wickline/releases/download/v2.0.0/Wickline-terminal.mp4) · [Download v2.0.0](https://github.com/iiinspire/wickline/releases/tag/v2.0.0) · [Testnet vault](https://testnet-explorer.hskchain.net/address/0x0ec184d149eeb1999fd1cdbd67ecec9866bf5158)
+[Watch the terminal demo](https://wickline-gray.vercel.app/terminal.mp4) · [Download v2.0.0](https://github.com/iiinspire/wickline/releases/tag/v2.0.0) · [Testnet vault](https://testnet-explorer.hskchain.net/address/0x0ec184d149eeb1999fd1cdbd67ecec9866bf5158)
 
 ## Run on macOS
 
