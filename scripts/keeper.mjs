@@ -1,0 +1,83 @@
+import path from 'node:path';
+import {readFile} from 'node:fs/promises';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {Wallet,formatEther} from 'ethers';
+import {candlesFromGate,indicators,snapshot,marketUrl} from '../src/market.mjs';
+import {atomic,optional,readUrl,state,orderData,sendOnce,fillEvent,receiptInfo,publicState} from '../src/chain.mjs';
+const dir=process.env.WICKLINE_STATE;
+if(!dir)throw new Error('Set WICKLINE_STATE to the dedicated testnet executor directory.');
+const key=await optional(path.join(dir,'executor.json'));
+const signer=new Wallet(key.privateKey);
+const proof=JSON.parse(await readFile('data/proof.json','utf8'));
+if(signer.address.toLowerCase()!==proof.executor.toLowerCase())throw new Error('Executor mismatch');
+const once=process.argv.includes('--once');
+const statusFile=path.join(dir,'heartbeat.json'), ledgerFile=path.join(dir,'live-fills.json');
+async function report(beat){
+  await atomic(statusFile,beat);
+  const origin=process.env.WICKLINE_SITE || (await optional(path.join(dir,'service.json')))?.origin;
+  if(!origin)return;
+  const secret=(await optional(path.join(dir,'service.json')))?.token;
+  if(!secret)throw new Error('Heartbeat token unavailable.');
+  const response=await fetch(new URL('/api/heartbeat',origin),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},
+    body:JSON.stringify(beat),signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error('Status delivery returned '+response.status);
+}
+async function tick(){
+  const now=Math.floor(Date.now()/1000),s=await state(proof.vault);
+  if(s.replayOpen || s.executor.toLowerCase()!==signer.address.toLowerCase())throw new Error('Unsafe or unexpected vault configuration');
+  const bars=candlesFromGate(await readUrl(marketUrl),now);
+  const live=snapshot(indicators(bars),Number(formatEther(s.entryReference)),now);
+  let lastAction=live.signal,reason=live.reason;
+  const fills=await optional(ledgerFile)??[];
+  const failedFile=path.join(dir,'failed-bar.json');
+  const failed=await optional(failedFile);
+  // Reconcile an acknowledged transaction after a restart before making a new decision.
+  const pendingFile=path.join(dir,'pending-order.json');
+  async function settle(order){
+    let receipt;
+    try{receipt=await sendOnce(dir,order.label,signer,{to:proof.vault,data:order.data});}
+    catch(e){
+      const signed=await optional(path.join(dir,order.label+'.json'));
+      if(!signed || e.message.startsWith('Reverted transaction')){
+        await atomic(failedFile,{bar:Number(order.label.slice(5)),reason:e.message});
+        await atomic(pendingFile,null);
+      }
+      throw e;
+    }
+    const fill=fillEvent(receipt,proof.vault);
+    if(!fills.some(f=>f.hash===receipt.transactionHash)){
+      fills.push({...receiptInfo('Live '+(fill.buy?'buy':'sell'),receipt),bar:Number(fill.bar),amountIn:formatEther(fill.amountIn),
+        amountOut:formatEther(fill.amountOut),side:fill.buy?'BUY':'SELL'});await atomic(ledgerFile,fills);
+    }
+    await atomic(pendingFile,null);
+  }
+  const pending=await optional(pendingFile);
+  if(pending){await settle(pending);return tick();}
+  if(now>=Number(s.expires)||s.paused){lastAction='DISABLED';reason=s.paused?'Owner paused the vault.':'The trading mandate has expired.';}
+  else if(failed?.bar===live.time){lastAction='REJECT';reason=failed.reason;}
+  else if(s.lastSignalBar>=BigInt(live.time??0)){lastAction='HOLD';reason='This signal bar was already processed by the vault.';}
+  else if(!live.stale && ['BUY','SELL'].includes(live.signal)){
+    const buy=live.signal==='BUY',input=buy?s.cap:s.position;
+    if(buy&&s.spent+s.cap>s.budget){lastAction='REJECT';reason='Lifetime entry budget reached.';}
+    else {
+      let order;
+      try{order={label:'live-'+live.time,data:await orderData(buy,input,live)};}
+      catch(e){lastAction='REJECT';reason=e.message;}
+      if(order){
+        await atomic(pendingFile,order);await settle(order);reason='Confirmed HSKSwap '+live.signal.toLowerCase()+' on HSK testnet.';
+      }
+    }
+  }
+  const current=lastAction==='BUY'||lastAction==='SELL'?await state(proof.vault):s;
+  const previous=await optional(statusFile);
+  const decisions=(previous?.decisions??[]).filter(x=>x.bar!==live.time);
+  decisions.push({bar:live.time,at:now,action:lastAction,reason});
+  const beat={at:now,bot:{...publicState(current),running:!current.paused&&now<Number(current.expires),status:lastAction==='DISABLED'?'Disabled':'Watching',lastAction,reason},decisions:decisions.slice(-32),receipts:fills.slice(-50),candles:bars};
+  await report(beat);console.log(new Date().toISOString(),lastAction,reason);
+  return now>=Number(current.expires);
+}
+do{
+  try{if(await tick())break;}
+  catch(e){console.error(new Date().toISOString(),e.message);if(once)process.exitCode=1;}
+  if(!once)await sleep(60000);
+}while(!once);

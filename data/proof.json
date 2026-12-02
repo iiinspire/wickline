@@ -1,0 +1,54 @@
+{
+  "vault": "0x0ec184d149eeb1999fd1cdbd67ecec9866bf5158",
+  "owner": "0x9220eA1f71B06a1a1FD47EBa37bA6A173520b1De",
+  "executor": "0x28BF85dC95037B9a4A2A56a9d9b44777d52bF291",
+  "network": "HashKey Chain testnet · 133",
+  "demoPool": "0xc076fb478b77633736738579c7f48d2539604a50",
+  "poolFee": 3000,
+  "cap": "0.01",
+  "budget": "0.04",
+  "position": "0.0",
+  "positionSymbol": "WHSK",
+  "spent": "0.01",
+  "spendSymbol": "test USDT",
+  "entryPrice": 0,
+  "realized": "-0.000059909988680598",
+  "lastBar": 1795809600,
+  "paused": false,
+  "expires": 1796373747,
+  "finalCash": "0.039940090011319402",
+  "summary": "Historical signals triggered two real testnet swaps. An oversized entry reverted in a read-only check. The vault now accepts only fresh closed bars.",
+  "receipts": [
+    {
+      "label": "Deploy strategy vault",
+      "hash": "0x596d6c5dbe5fb2d89c24f258e70484b2a87ba64418b28e62e1adeb9b8d53d5c3",
+      "block": 36507156,
+      "executedAt": 1796200968
+    },
+    {
+      "label": "Replay-triggered buy",
+      "hash": "0x7ab6cb235d20fb6ae2db8f5f9623a1f879245d8e00d4d8d3c9bb168081c1d21c",
+      "block": 36507215,
+      "signalTime": 1795801500,
+      "amountIn": "0.01",
+      "amountOut": "0.000150945416090547",
+      "side": "BUY",
+      "executedAt": 1796201086
+    },
+    {
+      "label": "Replay-triggered sell",
+      "hash": "0xe84fda43878178a43bca9b2d0dff1b67387c8290a58eddb71fdc1dca24ad1e0a",
+      "block": 36507245,
+      "signalTime": 1795809600,
+      "amountIn": "0.000150945416090547",
+      "amountOut": "0.009940090011319402",
+      "side": "SELL",
+      "executedAt": 1796201146
+    }
+  ],
+  "rejection": {
+    "mode": "eth_call",
+    "reason": "budget",
+    "block": 36507267
+  }
+}

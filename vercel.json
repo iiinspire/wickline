@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node scripts/build-vercel.mjs",
+  "outputDirectory": "dist/site",
+  "rewrites": [
+    { "source": "/api/desk", "destination": "https://wickline-hsk.common20260526.chatgpt.site/api/desk" },
+    { "source": "/api/vault", "destination": "https://wickline-hsk.common20260526.chatgpt.site/api/vault" }
+  ]
+}
