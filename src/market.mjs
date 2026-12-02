@@ -31,23 +31,67 @@ export function indicators(bars) {
   });
 }
 
-export function decide(point, entryPrice=0) {
-  if (!point || point.sma===null || point.rsi===null) return {signal:'HOLD',reason:'Warming up the 200-bar trend filter.'};
-  if (point.volume<=0) return {signal:'HOLD',reason:'No reported trading volume on the closed bar.'};
-  if (entryPrice>0) {
-    if (point.price<=entryPrice*0.97) return {signal:'SELL',reason:'Closing price crossed the 3% stop.'};
-    if (point.rsi>70) return {signal:'SELL',reason:'RSI(2) recovered above 70. Close the spot position.'};
-    return {signal:'HOLD',reason:'Position open. Neither exit threshold was reached.'};
+export const defaults = Object.freeze({
+  strategy:'pullback', entryRsi:5, exitRsi:70, stopPct:3, orderSize:0.01,
+  breakoutBars:20, exitBars:10, risingSma:false
+});
+
+export const bounds = {entryRsi:[1,35], exitRsi:[45,95], stopPct:[0.25,15],
+  orderSize:[0.000001,0.01], breakoutBars:[5,100], exitBars:[2,50]};
+
+export function configWith(base, changes) {
+  if (!changes || typeof changes !== 'object' || Array.isArray(changes)) throw Error('Expected a strategy configuration object.');
+  const c = {...base};
+  for (const [key,value] of Object.entries(changes)) {
+    if (!Object.hasOwn(defaults,key)) throw Error('Unknown strategy field: '+key);
+    c[key]=value;
   }
-  if (point.price<=point.sma) return {signal:'HOLD',reason:'HSK closed below the 200-bar trend filter.'};
-  if (point.rsi>=5) return {signal:'HOLD',reason:'Trend filter passed. Waiting for RSI(2) below 5.'};
-  return {signal:'BUY',reason:'HSK is above SMA200 and RSI(2) closed below 5.'};
+  if (!['pullback','breakout'].includes(c.strategy) || typeof c.risingSma!=='boolean') throw Error('Invalid strategy or trend filter.');
+  for (const [key,[min,max]] of Object.entries(bounds)) {
+    if (!Number.isFinite(c[key]) || c[key]<min || c[key]>max) throw Error(key+' must be between '+min+' and '+max);
+  }
+  if (![c.breakoutBars,c.exitBars].every(Number.isInteger) || c.exitBars>=c.breakoutBars) throw Error('Breakout windows must be whole bars with exitBars < breakoutBars.');
+  if (Math.abs(c.orderSize*1e6-Math.round(c.orderSize*1e6))>1e-7) throw Error('Order size supports six decimals.');
+  return c;
 }
 
-export function snapshot(points, entryPrice, now = Date.now()/1000) {
+export function strategyPoints(bars, c=defaults) {
+  const points=indicators(bars);
+  return points.map((p,i)=>{
+    const prior=bars.slice(Math.max(0,i-c.breakoutBars),i);
+    const recent=bars.slice(Math.max(0,i-c.exitBars),i);
+    return {...p,priorSma:points[i-4]?.sma??null,
+      ceiling:prior.length===c.breakoutBars?Math.max(...prior.map(b=>b[2])):null,
+      floor:recent.length===c.exitBars?Math.min(...recent.map(b=>b[3])):null};
+  });
+}
+
+export function decide(point, entryPrice=0, c=defaults) {
+  const wait=reason=>({signal:'HOLD',reason});
+  const buy=reason=>({signal:'BUY',reason});
+  const sell=reason=>({signal:'SELL',reason});
+  if (!point || point.sma==null || point.rsi==null) return wait('Warming up the 200-bar trend filter.');
+  if (point.volume<=0) return wait('No reported trading volume on the closed bar.');
+  if (entryPrice>0) {
+    if (point.price<=entryPrice*(1-c.stopPct/100)) return sell('Closing price crossed the '+c.stopPct+'% stop.');
+    if (c.strategy==='breakout' && point.floor!=null && point.price<point.floor) return sell('Close below the previous '+c.exitBars+'-bar low.');
+    if (c.strategy==='pullback' && point.rsi>c.exitRsi) return sell('RSI(2) recovered above '+c.exitRsi+'.');
+    return wait('Position open. Neither exit threshold was reached.');
+  }
+  if (c.risingSma && (point.priorSma==null || point.sma<=point.priorSma)) return wait('Rising SMA filter blocked entry.');
+  if (c.strategy==='breakout') {
+    if (point.ceiling!=null && point.price>point.ceiling) return buy('Close above the previous '+c.breakoutBars+'-bar high.');
+    return wait('Waiting for a close above the prior range.');
+  }
+  if (point.price<=point.sma) return wait('Close below the 200-bar trend filter.');
+  if (point.rsi>=c.entryRsi) return wait('Trend passed. Waiting for RSI(2) below '+c.entryRsi+'.');
+  return buy('HSK above SMA200 and RSI(2) below '+c.entryRsi+'.');
+}
+
+export function snapshot(points, entryPrice, now=Date.now()/1000, c=defaults) {
   const p=points.at(-1);
   const stale=!p || now-p.asOf>step+120;
-  const decision=stale ? {signal:'HOLD',reason:'Latest closed market bar is stale. Execution suspended.'} : decide(p,entryPrice);
+  const decision=stale ? {signal:'HOLD',reason:'Latest closed market bar is stale. Execution suspended.'} : decide(p,entryPrice,c);
   return {...p,...decision,source:'Gate HSK/USDT',stale};
 }
 
@@ -76,15 +120,16 @@ export function analogs(points, i=points.length-1) {
 }
 
 // Use the next opening price. Fees and slippage model the reference market only.
-export function replay(bars, points=indicators(bars)) {
-  const startingCash=1000, cost=0.0025, allocation=0.25;
+export function replay(bars, points, c=defaults, start=200) {
+  points??=strategyPoints(bars,c);
+  const startingCash=0.04, cost=0.0025;
   let cash=startingCash, amount=0, entry=0, basis=0, high=startingCash, drawdown=0, closedTrades=0;
   const trades=[],equityCurve=[];
-  for (let i=200;i<bars.length;i++) {
+  for (let i=Math.max(200,start);i<bars.length;i++) {
     const [time,open, , ,close]=bars[i];
-    const {signal,reason}=decide(points[i-1],entry);
-    if (signal==='BUY') {
-      basis=cash*allocation; amount=basis/(open*(1+cost)); cash-=basis; entry=open;
+    const {signal,reason}=decide(points[i-1],entry,c);
+    if (signal==='BUY' && cash>=c.orderSize) {
+      basis=c.orderSize; amount=basis/(open*(1+cost)); cash-=basis; entry=open;
       trades.push({time,signalTime:points[i-1].time,side:'BUY',price:open,amount,pnl:null,reason});
     } else if(signal==='SELL') {
       const proceeds=amount*open*(1-cost); cash+=proceeds;
@@ -95,7 +140,7 @@ export function replay(bars, points=indicators(bars)) {
     equityCurve.push([time,equity]);
   }
   const equity=equityCurve.at(-1)?.[1]??startingCash;
-  const holdPct=bars.length>200 ? 100*(bars.at(-1)[4]/(bars[200][1]*(1+cost))-1) : 0;
+  const holdPct=bars.length>start ? 100*(bars.at(-1)[4]/(bars[start][1]*(1+cost))-1) : 0;
   return {startingCash,equity,returnPct:100*(equity/startingCash-1),holdPct,closedTrades,maxDrawdownPct:drawdown,
-    trades,equityCurve,openPosition:amount,positionAllocationPct:25,costPerSideBps:25,holdStartPrice:bars[200]?.[1]*(1+cost),from:bars[200]?.[0],to:bars.at(-1)?.[0]};
+    trades,equityCurve,openPosition:amount,orderSize:c.orderSize,costPerSideBps:25,holdStartPrice:bars[start]?.[1]*(1+cost),from:bars[start]?.[0],to:bars.at(-1)?.[0]};
 }

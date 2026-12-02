@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {execFile,spawn} from 'node:child_process';
 import {promisify} from 'node:util';
 import {readFile,writeFile,rename,mkdir} from 'node:fs/promises';
@@ -14,7 +15,7 @@ export const vault = new Interface([
 export const token=new Interface(['function transfer(address,uint256) returns(bool)','function balanceOf(address) view returns(uint256)']);
 const quote=new Interface(['function quoteExactInputSingle((address,address,uint256,uint24,uint160)) returns(uint256,uint160,uint32,uint256)']);
 const curl=promisify(execFile);
-export async function readUrl(url){return JSON.parse((await curl('curl',['-fsS','--max-time','14',url],{maxBuffer:2e6})).stdout);}
+export async function readUrl(url,signal){return JSON.parse((await curl('curl',['-fsS','--max-time','14',url],{maxBuffer:2e6,signal})).stdout);}
 export async function post(url,body,headers=[]) {
   return new Promise((resolve,reject)=>{
     const proc=spawn('curl',['-fsS','--max-time','20','-H','Content-Type: application/json',...headers,'--data-binary','@-',url]);let data='',err='';
@@ -40,7 +41,7 @@ export async function orderData(buy,input,point){
   const floor=(out*9980n+9999n)/10000n;
   return vault.encodeFunctionData('execute',[buy,input,floor,point.time,parseEther(point.price.toFixed(12)),Math.floor(Date.now()/1000)+180]);
 }
-export async function atomic(file,value){await mkdir(path.dirname(file),{recursive:true,mode:0o700});const tmp=file+'.'+process.pid+'.tmp';await writeFile(tmp,JSON.stringify(value,null,2)+'\n',{mode:0o600});await rename(tmp,file);}
+export async function atomic(file,value){await mkdir(path.dirname(file),{recursive:true,mode:0o700});const tmp=file+'.'+randomUUID()+'.tmp';await writeFile(tmp,JSON.stringify(value,null,2)+'\n',{mode:0o600});await rename(tmp,file);}
 export async function optional(file){try{return JSON.parse(await readFile(file,'utf8'));}catch(e){if(e.code==='ENOENT')return null;throw e;}}
 export async function sendOnce(dir,label,signer,tx) {
   if(!/^[a-zA-Z0-9-]+$/.test(label))throw new Error('Invalid transaction ID');

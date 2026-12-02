@@ -1,1 +1,38 @@
-{"name":"wickline-hsk","version":"1.0.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"start":"node scripts/server.mjs","test":"node --test test/*.test.mjs","build":"node scripts/build.mjs","keeper":"node scripts/keeper.mjs"},"dependencies":{"ethers":"6.15.0"}}
+{
+  "name": "@iiinspire/wickline",
+  "version": "2.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node bin/wickline.mjs",
+    "test": "node --test test/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "keeper": "node scripts/keeper.mjs",
+    "terminal": "node bin/wickline.mjs"
+  },
+  "dependencies": {
+    "ethers": "6.15.0"
+  },
+  "description": "A conversational strategy terminal for HSK spot markets",
+  "bin": {
+    "wickline": "./bin/wickline.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "!src/worker.mjs",
+    "scripts/keeper.mjs",
+    "data",
+    "contracts/WicklineVault.sol",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iiinspire/wickline.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,36 @@
+name: Publish terminal release
+on:
+  push:
+    tags: ['v2.*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Pack and install in a clean profile
+        run: |
+          set -eu
+          version=$(node -p "require('./package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME"
+          pkg=$(npm pack --silent)
+          dir=$(mktemp -d)
+          npm install --prefix "$dir" "$PWD/$pkg" --no-audit --no-fund
+          WICKLINE_STATE="$dir/profile" "$dir/node_modules/.bin/wickline" --offline replay strategy=breakout
+          shasum -a 256 "$pkg" docs/Wickline-terminal.mp4 | sed 's|  docs/|  |' > SHA256SUMS
+      - name: Publish installable package and terminal recording
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Wickline Terminal $GITHUB_REF_NAME" --notes "A conversational HSK spot trading terminal for Node.js 24+. Download the installable tarball, terminal recording and SHA-256 checksums below."
+          fi
+          gh release upload "$GITHUB_REF_NAME" ./*.tgz docs/Wickline-terminal.mp4 SHA256SUMS --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false
