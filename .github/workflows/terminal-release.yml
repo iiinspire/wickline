@@ -9,7 +9,7 @@ permissions:
   contents: write
 jobs:
   release:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,3 +47,17 @@ jobs:
           fi
           gh release upload "$RELEASE_TAG" ./*.tgz docs/Wickline-terminal.mp4 SHA256SUMS --clobber
           gh release edit "$RELEASE_TAG" --draft=false
+
+  verify-macos:
+    runs-on: macos-latest
+    needs: release
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/checkout@v4
+      - name: Install the public release on macOS
+        run: |
+          version=$(node -p "require('./package.json').version")
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/iiinspire-wickline-$version.tgz"
+          WICKLINE_STATE="$RUNNER_TEMP/wickline" npx --yes "$url" --offline replay strategy=breakout
