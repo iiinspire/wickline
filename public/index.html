@@ -3,80 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f5f0">
-  <meta name="description" content="Wickline follows HSK spot signals and monitors risk-limited execution on HashKey Chain testnet.">
-  <title>Wickline | HSK spot trading desk</title>
+  <title>Wickline Terminal — HSK spot strategy research</title>
+  <meta name="description" content="Explore HSK spot strategies from your terminal. Compare trades on historical data and run a capped vault on HashKey Chain testnet.">
+  <meta name="theme-color" content="#f7f7f1">
+  <meta property="og:title" content="Wickline Terminal">
+  <meta property="og:description" content="Research, replay and run HSK spot strategies from your shell.">
+  <meta property="og:image" content="https://wickline-gray.vercel.app/media/terminal.webp">
+  <link rel="icon" type="image/png" href="/media/wickline-mark.png">
+  <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/app.css">
-  <script type="module" src="/app.js"></script>
-  <script type="module" src="/wallet-ui.js"></script>
+  <script src="/app.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#desk">Skip to trading desk</a>
-  <header class="header">
-    <div class="wrap nav">
-      <a class="brand" href="#desk" aria-label="Wickline home"><span class="wickmark" aria-hidden="true"><i></i><i></i><i></i></span>Wickline</a>
-      <nav aria-label="Main navigation"><a href="#strategy">Strategy</a><a href="#ledger">Trade ledger</a><a class="nav-vault" href="#vault">Vault controls</a></nav>
-    </div>
-  </header>
-  <main class="wrap" id="desk">
-    <section class="title-row" aria-labelledby="desk-title">
-      <div><h1 id="desk-title">Spot trading desk<span>.</span></h1><p>HSK spot signals and guarded execution on HashKey Chain testnet.</p></div>
-      <button class="btn refresh" id="refresh" type="button"><span class="refresh-icon" aria-hidden="true">↻</span> Refresh data</button>
-    </section>
-    <p id="fetch-status" class="notice" role="status" hidden></p>
-    <div class="desk-grid">
-      <section class="market" aria-label="HSK market chart">
-        <div class="market-top">
-          <div class="pair"><span class="pair-icon" aria-hidden="true"><i></i><i></i><i></i></span><div><h2>HSK<span> / </span>USDT</h2><p id="market-source">Gate spot market</p></div></div>
-          <div class="mode" role="group" aria-label="Chart mode"><button id="market-mode" type="button" aria-pressed="true">Market</button><button id="replay-mode" type="button" aria-pressed="false">Replay</button></div>
+  <div class="page">
+    <header class="masthead">
+      <a class="brand" href="/" aria-label="Wickline home"><img src="/media/wickline-mark.png" alt="" width="38" height="38">Wickline</a>
+      <nav aria-label="Project links">
+        <a class="release" href="https://github.com/iiinspire/wickline/releases/tag/v2.0.0">v2.0.0</a>
+        <a class="source-link" href="https://github.com/iiinspire/wickline">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="product-title">
+        <div class="hero-copy">
+          <h1 id="product-title">Wickline <em>Terminal.</em></h1>
+          <p class="intro">A spot trading agent for HSK. Bring your own AI model to refine a strategy, replay its trades, and run it on HashKey Chain testnet.</p>
+          <div class="install">
+            <button class="copy" type="button" id="copy-launch" hidden>
+              <span class="prompt-icon" aria-hidden="true">›_</span><span id="copy-label">Copy launch command</span>
+            </button>
+            <noscript><a class="copy" href="https://github.com/iiinspire/wickline/releases/tag/v2.0.0">Download Wickline ↗</a></noscript>
+            <p class="system-note">macOS <span aria-hidden="true">/</span> Node.js 24+</p>
+            <p class="sr-only" role="status" id="copy-status"></p>
+            <div id="manual-copy" hidden>
+              <label for="launch-command">Copy this command into your terminal</label>
+              <textarea id="launch-command" rows="3" readonly spellcheck="false">npx --yes https://github.com/iiinspire/wickline/releases/download/v2.0.0/iiinspire-wickline-2.0.0.tgz</textarea>
+            </div>
+          </div>
         </div>
-        <div class="quote"><strong id="last-price">—</strong><span>USDT</span><span class="move" id="price-change"></span></div>
-        <div class="chart-toolbar">
-          <div class="chart-key"><span><i class="key-candle"></i>15m candles</span><span><i class="key-ma"></i>SMA 200</span></div>
-          <div class="ranges" aria-label="Chart window" role="group"><button type="button" data-bars="48" aria-pressed="true">12h</button><button type="button" data-bars="96" aria-pressed="false">1d</button><button type="button" data-bars="288" aria-pressed="false">3d</button></div>
-        </div>
-        <div class="plot"><canvas id="chart" role="img" aria-label="HSK price candlesticks, 200-bar moving average and trading volume."></canvas><p id="chart-empty">Loading market data…</p></div>
-        <div class="chart-foot"><span id="chart-time">Awaiting closed candles</span><span>UTC</span></div>
-        <div id="replay-controls" class="playback" hidden>
-          <label for="replay-range">Historical replay</label><output id="replay-cursor" for="replay-range"></output>
-          <input id="replay-range" type="range" min="0" max="0" value="0" aria-label="Replay candle">
-          <div class="play-actions"><button type="button" id="play">Play</button><button type="button" id="next-candle">Step candle</button><button type="button" id="next-trade">Next trade</button></div>
+        <a class="film" id="open-demo" href="/terminal.mp4" aria-label="Watch the terminal demo, 1 minute 34 seconds">
+          <img class="hero-image" src="/media/terminal.webp" width="1448" height="1086" fetchpriority="high" alt="Graphite CRT terminal displaying a lime-green wave">
+          <div class="film-caption">
+            <span class="film-action"><span class="play" aria-hidden="true"></span>Watch the terminal demo</span>
+            <span class="duration">01:34</span>
+          </div>
+        </a>
+      </section>
+      <section class="session" aria-labelledby="session-title">
+        <h2 id="session-title">Inside a <em>session.</em></h2>
+        <div class="session-copy">
+          <p>Ask for fewer trades in sideways markets and lock your order size. Wickline tests the proposed change on price data the model hasn’t seen and shows which trades it adds or removes.</p>
+          <p>In the recorded session, lowering the RSI entry threshold from 5 to 4 produced no closed trades in the test window. Wickline kept the original strategy.</p>
+          <a class="guide-link" href="https://github.com/iiinspire/wickline#inside-the-terminal">Explore the CLI commands <span aria-hidden="true">↗</span></a>
         </div>
       </section>
-      <aside class="side">
-        <section class="decision-panel" aria-labelledby="decision-title">
-          <div class="panel-heading"><h2 id="decision-title">Strategy signal</h2><span class="signal-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-          <p class="signal" id="signal">Awaiting data</p>
-          <p class="reason" id="signal-reason">Loading the latest closed 15-minute candle.</p>
-          <dl class="indicators"><div><dt>RSI (2)</dt><dd id="rsi">—</dd></div><div><dt>SMA (200)</dt><dd id="sma">—</dd></div></dl>
-        </section>
-        <section class="execution-panel" aria-labelledby="execution-title"><div class="panel-heading"><h2 id="execution-title">Testnet execution</h2><span id="runner-status" class="badge">Checking</span></div>
-          <p id="execution-reason" class="hint">Reading the executor state.</p>
-          <dl class="exec-metrics"><div><dt>Position</dt><dd id="position">—</dd></div><div><dt>Entry spend</dt><dd id="spent">—</dd></div><div><dt>Realized P&amp;L</dt><dd id="testnet-realized">—</dd></div></dl>
-        </section>
-      </aside>
+    </main>
+    <footer>
+      <span>Wickline</span>
+      <a href="https://testnet-explorer.hskchain.net/address/0x0ec184d149eeb1999fd1cdbd67ecec9866bf5158">HashKey testnet vault <span aria-hidden="true">↗</span></a>
+    </footer>
+  </div>
+  <dialog id="demo-dialog" aria-labelledby="demo-title">
+    <div class="dialog-heading">
+      <h2 id="demo-title">Terminal demo</h2>
+      <form method="dialog"><button class="close" aria-label="Close video" autofocus>Close <span aria-hidden="true">×</span></button></form>
     </div>
-    <section id="strategy" class="strategy section" aria-labelledby="strategy-title">
-      <div class="section-heading"><div><h2 id="strategy-title">Pullback strategy</h2><p>Long-only · 15-minute closed candles</p></div><a class="quiet-link" href="https://chartschool.stockcharts.com/table-of-contents/trading-strategies-and-models/trading-strategies/rsi-2" target="_blank" rel="noopener noreferrer">Strategy reference ↗</a></div>
-      <div class="rules"><div><b>Entry</b><p>Buy a pullback when RSI (2) falls below 5 and the closing price is above its 200-bar average.</p></div><div><b>Exit</b><p>Sell the open position when RSI (2) exceeds 70 or a candle closes at least 3% below entry.</p></div><div><b>Execution check</b><p>Check both sides of the DEX quote and the vault limits before submitting a swap.</p></div></div>
-    </section>
-    <section class="section" id="historical-context" aria-labelledby="context-title">
-      <div class="section-heading"><div><h2 id="context-title">Similar market conditions</h2><p>Local nearest-neighbor model · latest closed candle</p></div></div>
-      <p id="analog-result">Looking for historical matches…</p>
-    </section>
-    <section class="section performance" aria-labelledby="performance-title">
-      <div class="section-heading"><div><h2 id="performance-title">Replay performance</h2><p id="performance-caption">Historical HSK/USDT candles with simulated fills.</p></div><button id="open-replay" class="btn" type="button">Explore replay</button></div>
-      <dl class="stats"><div><dt>Paper equity</dt><dd id="equity">—</dd></div><div><dt>Paper cash</dt><dd id="paper-cash">—</dd></div><div><dt>Position</dt><dd id="paper-position">—</dd></div><div><dt>Paper P&amp;L</dt><dd id="pnl">—</dd></div><div><dt>Strategy return</dt><dd id="return">—</dd></div><div><dt>Buy and hold</dt><dd id="hold-return">—</dd></div><div><dt>Max drawdown</dt><dd id="drawdown">—</dd></div><div><dt>Closed trades</dt><dd id="closed-trades">—</dd></div></dl>
-    </section>
-    <section class="section" id="ledger" aria-labelledby="ledger-title">
-      <div class="section-heading"><div><h2 id="ledger-title">Trade ledger</h2><p id="ledger-caption">Confirmed transactions on HSK testnet.</p></div><div class="tabs" role="group" aria-label="Ledger source"><button type="button" id="proof-tab" aria-pressed="true">Testnet</button><button type="button" id="paper-tab" aria-pressed="false">Paper trades</button></div></div>
-      <div id="ledger-list" class="ledger-list"><p class="empty">Loading transaction records…</p></div>
-    </section>
-    <section class="section" id="vault" aria-labelledby="vault-title">
-      <div class="section-heading"><div><h2 id="vault-title">Vault controls</h2><p>Trading permissions and owner actions on HashKey testnet.</p></div></div>
-      <div id="wallet-controls" class="wallet-controls"></div>
-    </section>
-  </main>
-  <footer><div class="wrap footer-inner"><a class="brand" href="#desk"><span class="wickmark mini" aria-hidden="true"><i></i><i></i><i></i></span>Wickline</a><span>HSK Chain testnet · Chain ID 133</span></div></footer>
+    <video controls playsinline preload="none" id="demo-video" aria-label="Wickline terminal walkthrough" src="/terminal.mp4"></video>
+  </dialog>
 </body>
 </html>

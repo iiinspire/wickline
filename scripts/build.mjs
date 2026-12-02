@@ -2,7 +2,7 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {id} from 'ethers';
 import {net} from '../src/network.mjs';
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.txt':'text/plain'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.webp':'image/webp','.png':'image/png','.txt':'text/plain'};
 const artifacts={};
 for(const file of await readdir('public',{recursive:true,withFileTypes:true})){
   if(!file.isFile())continue;const f=path.join(file.parentPath,file.name),name='/'+path.relative('public',f);
