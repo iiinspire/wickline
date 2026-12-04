@@ -40,7 +40,7 @@ Wickline requests 60 days of history in pages. The model receives only the earli
 
 ### Bring your own model
 
-The presets use OpenAI-compatible Chat Completions. Choose DeepSeek, OpenAI, or a custom base URL and model ID. Use HTTPS for remote providers or HTTP on localhost. The CLI sends research context and conversation directly to the selected provider. General chat has read-only data access. To request automatic tuning from ordinary input, start with `Tune and apply: ...` or `调整并应用：...`. The model has no shell, signer, or transaction tool. Live news requires a separate source.
+The presets use OpenAI-compatible Chat Completions. Choose DeepSeek, OpenAI, or a custom base URL and model ID. Use HTTPS for remote providers or HTTP on localhost. The CLI sends research context and conversation directly to the selected provider. General chat has read-only data access. To request automatic tuning, enter a prompt such as `Tune and apply: Reduce drawdown and keep my order size fixed.` The model has no shell, signer, or transaction tool. Live news requires a separate source.
 
 Keys can stay in memory, come from `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, or `WICKLINE_MODEL_KEY` (custom), or be stored in macOS Keychain. The local profile holds model settings, strategy versions, proposals, and its private executor state. Choose a separate directory per vault with `WICKLINE_STATE` (default `~/.wickline`). The package contains public contract artifacts, candles and demo receipts.
 
